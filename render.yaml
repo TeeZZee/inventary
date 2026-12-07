@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: inventary
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run generate
+    preDeployCommand: npm run migrate && npm run seed
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.3
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: '1'
+      - key: DEMO_MODE
+        value: 'false'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: inventary-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: inventary-db
+    plan: basic-256mb
+    databaseName: inventary
+    user: inventary
+    ipAllowList: []

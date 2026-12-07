@@ -1,0 +1,21 @@
+[Unit]
+Description=Inventary equipment management API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=inventary
+Group=inventary
+WorkingDirectory=/opt/inventary
+EnvironmentFile=/etc/inventary/inventary.env
+ExecStart=/usr/bin/env node /opt/inventary/src/server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

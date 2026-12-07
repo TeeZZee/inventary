@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  STAFF
+  ADMIN
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  ISSUED
+  MAINTENANCE
+  ARCHIVED
+}
+
+enum Category {
+  COMPUTER
+  LAB
+  MEDIA
+  ACCESSORIES
+}
+
+enum LoanStatus {
+  REQUESTED
+  ACTIVE
+  RETURNED
+  CANCELLED
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  group        String?
+  passwordHash String
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  loans        Loan[]    @relation("Borrower")
+  issuedLoans  Loan[]    @relation("Issuer")
+  closedLoans  Loan[]    @relation("Closer")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Equipment {
+  id          String          @id @default(uuid())
+  code        String          @unique
+  name        String
+  category    Category
+  location    String
+  description String          @default("")
+  status      EquipmentStatus @default(AVAILABLE)
+  image       Bytes?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  loans       Loan[]
+
+  @@index([category, status])
+}
+
+model Loan {
+  id           String     @id @default(uuid())
+  equipmentId  String
+  borrowerId   String
+  issuerId     String?
+  closerId     String?
+  status       LoanStatus @default(REQUESTED)
+  requestedAt  DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  issuedAt     DateTime?
+  dueAt        DateTime
+  closedAt     DateTime?
+  purpose      String     @default("")
+  returnNote   String     @default("")
+  equipment    Equipment  @relation(fields: [equipmentId], references: [id])
+  borrower     User       @relation("Borrower", fields: [borrowerId], references: [id])
+  issuer       User?      @relation("Issuer", fields: [issuerId], references: [id])
+  closer       User?      @relation("Closer", fields: [closerId], references: [id])
+
+  @@index([status, dueAt])
+  @@index([borrowerId, requestedAt])
+  @@index([equipmentId, status])
+}
